@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart English Pronunciation Checker</title>
+    <!-- Tailwind CSS for Styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .thai-text {
+            font-family: 'Sarabun', sans-serif;
+        }
+        .mic-pulse {
+            animation: pulse-ring 1.25s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        @keyframes pulse-ring {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        .word-correct { color: #16a34a; font-weight: 600; }
+        .word-incorrect { color: #ef4444; font-weight: 600; text-decoration: underline; }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8 text-gray-800">
+
+<div class="max-w-5xl mx-auto space-y-8">
+    
+    <!-- Header -->
+    <header class="text-center space-y-2 bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+        <h1 class="text-3xl md:text-4xl font-bold text-indigo-600 flex items-center justify-center gap-3">
+            <i data-lucide="mic-2" class="w-8 h-8"></i>
+            English Pronunciation Checker
+        </h1>
+        <p class="text-gray-500 thai-text text-lg">Evaluate Accent, Grammar, Vocabulary, Fluency, and Comprehension without API keys.</p>
+    </header>
+
+    <!-- Support Warning -->
+    <div id="browser-warning" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+        <strong class="font-bold">Browser Not Supported!</strong>
+        <span class="block sm:inline"> This application requires Google Chrome or Microsoft Edge to use the built-in Speech Recognition tools.</span>
+    </div>
+
+    <!-- Step 1: Input Sentences -->
+    <section id="step-1-inputs" class="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-gray-100 transition-all duration-500">
+        <div class="flex items-center gap-2 mb-6 border-b pb-4">
+            <div class="bg-indigo-100 text-indigo-700 w-8 h-8 rounded-full flex items-center justify-center font-bold">1</div>
+            <h2 class="text-2xl font-semibold">Enter 5 Sentences (Blaskets)</h2>
+        </div>
+        <p class="text-gray-600 mb-6 thai-text">ป้อนประโยคภาษาอังกฤษ 5 ประโยคที่ต้องการฝึกซ้อม (Input 5 English sentences to practice).</p>
+        
+        <div class="space-y-4" id="sentence-inputs-container">
+            <!-- Inputs generated via JS -->
+        </div>
+
+        <button id="start-practice-btn" class="mt-8 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-4 px-6 rounded-xl shadow-md transition duration-200 flex items-center justify-center gap-2 text-lg">
+            Start Practice Session <i data-lucide="arrow-right"></i>
+        </button>
+    </section>
+
+    <!-- Step 2: Practice & Recording Area -->
+    <section id="step-2-practice" class="hidden space-y-6">
+        <div class="flex items-center justify-between bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+            <div class="flex items-center gap-2">
+                <div class="bg-indigo-100 text-indigo-700 w-8 h-8 rounded-full flex items-center justify-center font-bold">2</div>
+                <h2 class="text-xl font-semibold">Practice & Record</h2>
+            </div>
+            <button id="edit-sentences-btn" class="text-indigo-600 hover:text-indigo-800 text-sm font-medium flex items-center gap-1">
+                <i data-lucide="edit-3" class="w-4 h-4"></i> Edit Sentences
+            </button>
+        </div>
+
+        <div id="practice-cards-container" class="space-y-6">
+            <!-- Cards generated via JS -->
+        </div>
+
+        <div class="flex justify-center mt-8">
+            <button id="view-summary-btn" class="bg-green-600 hover:bg-green-700 text-white font-bold py-4 px-8 rounded-xl shadow-lg transition duration-200 flex items-center gap-2 text-lg hidden">
+                View Final Summary <i data-lucide="bar-chart-2"></i>
+            </button>
+        </div>
+    </section>
+
+    <!-- Step 3: Summary Dashboard -->
+    <section id="step-3-summary" class="hidden bg-white p-6 md:p-8 rounded-2xl shadow-lg border border-gray-100">
+        <div class="flex items-center gap-2 mb-6 border-b pb-4">
+            <div class="bg-indigo-100 text-indigo-700 w-8 h-8 rounded-full flex items-center justify-center font-bold">3</div>
+            <h2 class="text-3xl font-bold">Overall Performance Summary</h2>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+            <!-- Overall Score Card -->
+            <div class="bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl p-6 text-white shadow-md flex flex-col items-center justify-center text-center col-span-1 md:col-span-2 lg:col-span-1">
+                <h3 class="text-lg font-medium opacity-90 mb-2">Total Score</h3>
+                <div class="text-6xl font-bold mb-2" id="summary-total-score">0.0</div>
+                <div class="text-xl font-semibold" id="summary-status-text">Pass/Fail</div>
+                <p class="text-sm opacity-80 mt-2">out of 10.0</p>
+            </div>
+
+            <!-- Dimension Scores -->
+            <div class="bg-gray-50 rounded-2xl p-6 shadow-inner border border-gray-200 col-span-1 md:col-span-2 space-y-4">
+                <h3 class="text-lg font-semibold text-gray-700 mb-4">Dimension Breakdown</h3>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="score-bar-container">
+                        <div class="flex justify-between text-sm font-medium mb-1"><span class="text-gray-600">Accent</span><span id="sum-accent" class="text-indigo-600">0.0/10</span></div>
+                        <div class="w-full bg-gray-200 rounded-full h-2.5"><div id="bar-accent" class="bg-indigo-600 h-2.5 rounded-full transition-all duration-1000" style="width: 0%"></div></div>
+                    </div>
+                    <div class="score-bar-container">
+                        <div class="flex justify-between text-sm font-medium mb-1"><span class="text-gray-600">Grammar</span><span id="sum-grammar" class="text-blue-600">0.0/10</span></div>
+                        <div class="w-full bg-gray-200 rounded-full h-2.5"><div id="bar-grammar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-1000" style="width: 0%"></div></div>
+                    </div>
+                    <div class="score-bar-container">
+                        <div class="flex justify-between text-sm font-medium mb-1"><span class="text-gray-600">Vocabulary</span><span id="sum-vocab" class="text-teal-600">0.0/10</span></div>
+                        <div class="w-full bg-gray-200 rounded-full h-2.5"><div id="bar-vocab" class="bg-teal-600 h-2.5 rounded-full transition-all duration-1000" style="width: 0%"></div></div>
+                    </div>
+                    <div class="score-bar-container">
+                        <div class="flex justify-between text-sm font-medium mb-1"><span class="text-gray-600">Fluency</span><span id="sum-fluency" class="text-orange-600">0.0/10</span></div>
+                        <div class="w-full bg-gray-200 rounded-full h-2.5"><div id="bar-fluency" class="bg-orange-600 h-2.5 rounded-full transition-all duration-1000" style="width: 0%"></div></div>
+                    </div>
+                    <div class="score-bar-container sm:col-span-2">
+                        <div class="flex justify-between text-sm font-medium mb-1"><span class="text-gray-600">Comprehension</span><span id="sum-comp" class="text-purple-600">0.0/10</span></div>
+                        <div class="w-full bg-gray-200 rounded-full h-2.5"><div id="bar-comp" class="bg-purple-600 h-2.5 rounded-full transition-all duration-1000" style="width: 0%"></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button onclick="location.reload()" class="w-full bg-gray-800 hover:bg-gray-900 text-white font-semibold py-3 px-6 rounded-xl transition duration-200 flex items-center justify-center gap-2">
+            <i data-lucide="rotate-ccw"></i> Start Over
+        </button>
+    </section>
+</div>
+
+<script>
+    // Initialize Lucide Icons
+    lucide.createIcons();
+
+    // App State
+    const STATE = {
+        sentences: ["", "", "", "", ""],
+        results: [null, null, null, null, null],
+        isRecording: false,
+        currentRecordingIndex: -1,
+        recordingStartTime: 0
+    };
+
+    // Speech API Setup
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let synth = window.speechSynthesis;
+
+    // Default mock sentences to save typing time for users
+    const defaultSentences = [
+        "The quick brown fox jumps over the lazy dog.",
+        "Learning a new language opens many doors.",
+        "I am practicing my English pronunciation today.",
+        "She sells seashells by the seashore.",
+        "Artificial intelligence is transforming the future."
+    ];
+
+    // DOM Elements
+    const inputsContainer = document.getElementById('sentence-inputs-container');
+    const practiceCardsContainer = document.getElementById('practice-cards-container');
+    const startPracticeBtn = document.getElementById('start-practice-btn');
+    const viewSummaryBtn = document.getElementById('view-summary-btn');
+    const secInputs = document.getElementById('step-1-inputs');
+    const secPractice = document.getElementById('step-2-practice');
+    const secSummary = document.getElementById('step-3-summary');
+    const browserWarning = document.getElementById('browser-warning');
+
+    // Initialize App
+    function init() {
+        if (!SpeechRecognition) {
+            browserWarning.classList.remove('hidden');
+            startPracticeBtn.disabled = true;
+            startPracticeBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            return;
+        }
+
+        recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.lang = 'en-US';
+
+        // Speech Recognition Event Handlers
+        recognition.onresult = function(event) {
+            const transcript = event.results[0][0].transcript;
+            const confidence = event.results[0][0].confidence;
+            const duration = (Date.now() - STATE.recordingStartTime) / 1000; // seconds
+            
+            processAudioResult(STATE.currentRecordingIndex, transcript, confidence, duration);
+        };
+
+        recognition.onspeechend = function() {
+            recognition.stop();
+        };
+
+        recognition.onend = function() {
+            STATE.isRecording = false;
+            updateRecordingUI(-1, false);
+            checkAllCompleted();
+        };
+
+        recognition.onerror = function(event) {
+            console.error("Speech Recognition Error:", event.error);
+            STATE.isRecording = false;
+            updateRecordingUI(-1, false);
+            
+            const index = STATE.currentRecordingIndex;
+            if(index !== -1) {
+                alertBox(index, `Error: ${event.error}. Please ensure microphone permissions are granted and try again.`);
+            }
+        };
+
+        renderInputs();
+        attachEventListeners();
+    }
+
+    function renderInputs() {
+        inputsContainer.innerHTML = '';
+        for (let i = 0; i < 5; i++) {
+            const div = document.createElement('div');
+            div.className = 'flex flex-col gap-2 relative';
+            div.innerHTML = `
+                <label class="text-sm font-medium text-gray-600 ml-1">Sentence / Blasket ${i + 1}</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+                        <i data-lucide="text-cursor-input" class="w-5 h-5"></i>
+                    </div>
+                    <input type="text" id="input-sentence-${i}" 
+                        class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-shadow outline-none text-lg" 
+                        placeholder="Enter sentence here..." 
+                        value="${defaultSentences[i]}">
+                </div>
+            `;
+            inputsContainer.appendChild(div);
+        }
+        lucide.createIcons();
+    }
+
+    function renderPracticeCards() {
+        practiceCardsContainer.innerHTML = '';
+        for (let i = 0; i < 5; i++) {
+            const card = document.createElement('div');
+            card.className = 'bg-white p-5 rounded-xl border border-gray-200 shadow-sm transition-all hover:shadow-md';
+            card.innerHTML = `
+                <div class="flex flex-col md:flex-row justify-between gap-4">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="bg-gray-100 text-gray-600 text-xs font-bold px-2 py-1 rounded">Blasket ${i + 1}</span>
+                        </div>
+                        <p class="text-lg font-medium text-gray-800 mb-4">"${STATE.sentences[i]}"</p>
+                        
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="playExampleSound(${i})" class="flex items-center gap-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                                <i data-lucide="volume-2" class="w-4 h-4"></i> Listen Example
+                            </button>
+                            <button id="record-btn-${i}" onclick="toggleRecording(${i})" class="flex items-center gap-2 bg-red-50 hover:bg-red-100 text-red-600 px-4 py-2 rounded-lg text-sm font-medium transition-all">
+                                <i data-lucide="mic" class="w-4 h-4"></i> <span id="record-text-${i}">Record Voice</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Result Area (Hidden initially) -->
+                    <div id="result-area-${i}" class="hidden w-full md:w-1/3 border-t md:border-t-0 md:border-l border-gray-100 pt-4 md:pt-0 md:pl-4 flex flex-col items-center justify-center">
+                        <div class="flex items-center gap-4 w-full">
+                            <div class="flex flex-col items-center">
+                                <div id="score-circle-${i}" class="w-16 h-16 rounded-full flex items-center justify-center text-xl font-bold bg-gray-100 text-gray-400">?</div>
+                                <div id="pass-fail-badge-${i}" class="mt-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-200 text-gray-500">-</div>
+                            </div>
+                            <div class="flex-1 grid grid-cols-2 gap-x-2 gap-y-1 text-xs">
+                                <div class="flex justify-between"><span>Acc:</span> <span id="dim-acc-${i}">-</span></div>
+                                <div class="flex justify-between"><span>Gra:</span> <span id="dim-gra-${i}">-</span></div>
+                                <div class="flex justify-between"><span>Voc:</span> <span id="dim-voc-${i}">-</span></div>
+                                <div class="flex justify-between"><span>Flu:</span> <span id="dim-flu-${i}">-</span></div>
+                                <div class="col-span-2 flex justify-between border-t mt-1 pt-1"><span>Comp:</span> <span id="dim-com-${i}">-</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Feedback Area (Hidden initially) -->
+                <div id="feedback-area-${i}" class="mt-4 bg-gray-50 rounded-lg p-3 hidden text-sm border border-gray-100">
+                    <p class="text-gray-600 mb-1"><strong>Your Speech:</strong></p>
+                    <p id="transcript-text-${i}" class="text-gray-800 mb-3 italic"></p>
+                    <div id="feedback-content-${i}"></div>
+                </div>
+            `;
+            practiceCardsContainer.appendChild(card);
+        }
+        lucide.createIcons();
+    }
+
+    function toggleRecording(index) {
+        if (STATE.isRecording) {
+            recognition.stop();
+            return;
+        }
+
+        STATE.currentRecordingIndex = index;
+        STATE.isRecording = true;
+        STATE.recordingStartTime = Date.now();
+        
+        try {
+            recognition.start();
+            updateRecordingUI(index, true);
+        } catch (e) {
+            console.error(e);
+            STATE.isRecording = false;
+            alertBox(index, "Failed to start microphone. Please check permissions.");
+        }
+    }
+
+    function updateRecordingUI(index, isRecording) {
+        // Reset all buttons
+        for(let i=0; i<5; i++) {
+            const btn = document.getElementById(`record-btn-${i}`);
+            const txt = document.getElementById(`record-text-${i}`);
+            if(!btn || !txt) continue;
+            
+            btn.className = "flex items-center gap-2 bg-red-50 hover:bg-red-100 text-red-600 px-4 py-2 rounded-lg text-sm font-medium transition-all";
+            txt.innerText = "Record Voice";
+            btn.disabled = isRecording && i !== index;
+            if(btn.disabled) btn.classList.add('opacity-50', 'cursor-not-allowed');
+            else btn.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+
+        // Highlight active button
+        if (isRecording && index !== -1) {
+            const activeBtn = document.getElementById(`record-btn-${index}`);
+            const activeTxt = document.getElementById(`record-text-${index}`);
+            activeBtn.className = "flex items-center gap-2 bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all mic-pulse";
+            activeTxt.innerText = "Stop...";
+            
+            // Hide previous result blocks for this index
+            const resArea = document.getElementById(`result-area-${index}`);
+            const fbArea = document.getElementById(`feedback-area-${index}`);
+            if(resArea) resArea.classList.add('hidden');
+            if(fbArea) fbArea.classList.add('hidden');
+        }
+    }
+
+    function playExampleSound(index) {
+        if(synth.speaking) {
+            synth.cancel();
+        }
+        const utterance = new SpeechSynthesisUtterance(STATE.sentences[index]);
+        utterance.lang = 'en-US';
+        synth.speak(utterance);
+    }
+
+    function alertBox(index, msg) {
+        const resArea = document.getElementById(`result-area-${index}`);
+        if(resArea) {
+            resArea.classList.remove('hidden');
+            resArea.innerHTML = `<div class="text-red-500 font-medium p-4">${msg}</div>`;
+        }
+    }
+
+    function processAudioResult(index, transcript, confidence, duration) {
+        const targetSentence = STATE.sentences[index];
+        
+        // Clean strings
+        const cleanTarget = targetSentence.toLowerCase().replace(/[^\w\s\']/g, "");
+        const cleanTranscript = transcript.toLowerCase().replace(/[^\w\s\']/g, "");
+        
+        const targetWords = cleanTarget.split(/\s+/).filter(w => w.length > 0);
+        const spokenWords = cleanTranscript.split(/\s+/).filter(w => w.length > 0);
+
+        let matchedCount = 0;
+        let missedWords = [];
+        
+        // Find matches and misses (simple exact match logic for simulation)
+        targetWords.forEach(tw => {
+            if (spokenWords.includes(tw)) {
+                matchedCount++;
+            } else {
+                missedWords.push(tw);
+            }
+        });
+
+        const accuracyRatio = targetWords.length > 0 ? matchedCount / targetWords.length : 0;
+        
+        // --- Calculate 5 Dimensions (Simulated based on provided criteria) ---
+        
+        // 3. Vocabulary: (Follow percentages of provided script)
+        let scoreVocab = Math.round(accuracyRatio * 10);
+        if (scoreVocab === 0 && transcript.length > 0) scoreVocab = 1; // At least one pronunciation
+        
+        // 4. Fluency: (Speed/Evenness)
+        // Native speaking rate ~ 130-160 WPM.
+        const wpm = duration > 0 ? (spokenWords.length / duration) * 60 : 0;
+        let scoreFluency = 1;
+        if (wpm >= 120) scoreFluency = Math.min(10, 8 + Math.round((wpm-120)/20)); // 8-10
+        else if (wpm >= 90) scoreFluency = 6 + Math.round((wpm-90)/15); // 6-7
+        else if (wpm >= 60) scoreFluency = 4 + Math.round((wpm-60)/15); // 4-5
+        else if (wpm >= 30) scoreFluency = 2 + Math.round((wpm-30)/15); // 2-3
+        else if (wpm > 0) scoreFluency = 1;
+        
+        // If they missed most words, fluency shouldn't be high even if they spoke fast gibberish
+        if(accuracyRatio < 0.3) scoreFluency = Math.min(scoreFluency, 3);
+
+        // 1. Accent: (Using Web API Confidence as proxy + Accuracy)
+        // Confidence is usually 0.7 to 0.9. 
+        let normalizedConf = (confidence - 0.5) * 2; // scale 0.5-1.0 to 0-1.0
+        if(normalizedConf < 0) normalizedConf = 0.1;
+        let scoreAccent = Math.round((normalizedConf * 0.4 + accuracyRatio * 0.6) * 10);
+        
+        // 2. Grammar: (Checking structural completeness)
+        // Since we can't do NLP parsing, we use accuracy and length matching as a proxy.
+        let lengthPenalty = Math.abs(targetWords.length - spokenWords.length);
+        let scoreGrammar = Math.round((accuracyRatio * 10)) - Math.floor(lengthPenalty / 2);
+        
+        // 5. Comprehension: (Blend of Fluency and overall clear communication)
+        let scoreComp = Math.round((scoreVocab + scoreFluency) / 2);
+        
+        // Ensure bounds 1-10 (0 if no speech)
+        if(transcript.trim() === "") {
+            scoreVocab = 0; scoreFluency = 0; scoreAccent = 0; scoreGrammar = 0; scoreComp = 0;
+        } else {
+            scoreVocab = Math.max(1, Math.min(10, scoreVocab));
+            scoreFluency = Math.max(1, Math.min(10, scoreFluency));
+            scoreAccent = Math.max(1, Math.min(10, scoreAccent));
+            scoreGrammar = Math.max(1, Math.min(10, scoreGrammar));
+            scoreComp = Math.max(1, Math.min(10, scoreComp));
+        }
+
+        const overall = ((scoreVocab + scoreFluency + scoreAccent + scoreGrammar + scoreComp) / 5).toFixed(1);
+
+        const resultData = {
+            transcript,
+            missedWords,
+            scores: {
+                overall: parseFloat(overall),
+                accent: scoreAccent,
+                grammar: scoreGrammar,
+                vocabulary: scoreVocab,
+                fluency: scoreFluency,
+                comprehension: scoreComp
+            }
+        };
+
+        STATE.results[index] = resultData;
+        renderResult(index, resultData);
+    }
+
+    function renderResult(index, data) {
+        const resArea = document.getElementById(`result-area-${index}`);
+        const fbArea = document.getElementById(`feedback-area-${index}`);
+        
+        if(resArea) resArea.classList.remove('hidden');
+        if(fbArea) fbArea.classList.remove('hidden');
+        
+        // Highlight transcript vs target
+        const targetWords = STATE.sentences[index].split(" ");
+        let highlightedTarget = targetWords.map(tw => {
+            let cleanTw = tw.toLowerCase().replace(/[^\w\s\']/g, "");
+            return data.missedWords.includes(cleanTw) ? 
+                `<span class="word-incorrect" title="Mispronounced or missed">${tw}</span>` : 
+                `<span class="word-correct">${tw}</span>`;
+        }).join(" ");
+
+        // Generate Feedback Text
+        let feedbackHTML = "";
+        if (data.missedWords.length === 0 && data.scores.overall >= 8) {
+            feedbackHTML = `<p class="text-green-600 font-medium"><i data-lucide="check-circle" class="inline w-4 h-4 mr-1"></i> Excellent! Native-like pronunciation.</p>
+                            <p class="text-gray-500 text-xs thai-text">ยอดเยี่ยมมาก! ออกเสียงได้เหมือนเจ้าของภาษา</p>`;
+        } else if (data.missedWords.length > 0) {
+            // Get top 3 missed words
+            const wordsToFix = data.missedWords.slice(0, 3).join(", ");
+            feedbackHTML = `
+                <p class="text-gray-700"><strong>Errors found in words:</strong> <span class="text-red-500 font-medium">${wordsToFix}</span></p>
+                <div class="bg-blue-50 border-l-4 border-blue-400 p-2 mt-2">
+                    <p class="text-xs text-blue-800 font-medium thai-text">💡 คำแนะนำ (Suggestion):</p>
+                    <p class="text-xs text-blue-700 thai-text mt-1">คุณอาจออกเสียงคำว่า <strong>'${wordsToFix}'</strong> ไม่ชัดเจนหรือข้ามไป โปรดฟังเสียงตัวอย่างและลองใหม่อีกครั้ง</p>
+                </div>
+            `;
+        } else {
+             feedbackHTML = `<p class="text-yellow-600 font-medium">Good effort, but work on fluency and clarity.</p>
+                            <p class="text-gray-500 text-xs thai-text">พยายามได้ดี แต่ควรปรับปรุงความคล่องแคล่วและความชัดเจน</p>`;
+        }
+
+        // Update UI Elements
+        document.getElementById(`transcript-text-${index}`).innerHTML = highlightedTarget + `<br><span class="text-[10px] text-gray-400">Heard: "${data.transcript}"</span>`;
+        document.getElementById(`feedback-content-${index}`).innerHTML = feedbackHTML;
+        
+        // Score Circle
+        const scoreCircle = document.getElementById(`score-circle-${index}`);
+        const passBadge = document.getElementById(`pass-fail-badge-${index}`);
+        
+        scoreCircle.innerText = data.scores.overall;
+        
+        // Colors based on pass/fail (Pass: 6-10, Fail: 1-5)
+        if (data.scores.overall >= 6) {
+            scoreCircle.className = "w-16 h-16 rounded-full flex items-center justify-center text-xl font-bold border-4 border-green-500 text-green-600 bg-green-50";
+            passBadge.innerText = "PASS";
+            passBadge.className = "mt-2 text-[10px] font-bold px-3 py-1 rounded-full uppercase bg-green-100 text-green-700";
+        } else {
+            scoreCircle.className = "w-16 h-16 rounded-full flex items-center justify-center text-xl font-bold border-4 border-red-500 text-red-600 bg-red-50";
+            passBadge.innerText = "FAIL";
+            passBadge.className = "mt-2 text-[10px] font-bold px-3 py-1 rounded-full uppercase bg-red-100 text-red-700";
+        }
+
+        // Update Mini Dimensions
+        document.getElementById(`dim-acc-${index}`).innerText = data.scores.accent;
+        document.getElementById(`dim-gra-${index}`).innerText = data.scores.grammar;
+        document.getElementById(`dim-voc-${index}`).innerText = data.scores.vocabulary;
+        document.getElementById(`dim-flu-${index}`).innerText = data.scores.fluency;
+        document.getElementById(`dim-com-${index}`).innerText = data.scores.comprehension;
+
+        // Color code dimensions
+        ['acc','gra','voc','flu','com'].forEach(dim => {
+            const el = document.getElementById(`dim-${dim}-${index}`);
+            const val = data.scores[['accent','grammar','vocabulary','fluency','comprehension'][['acc','gra','voc','flu','com'].indexOf(dim)]];
+            el.className = `font-bold ${val >= 6 ? 'text-green-600' : 'text-red-500'}`;
+        });
+
+        lucide.createIcons();
+    }
+
+    function checkAllCompleted() {
+        const completedCount = STATE.results.filter(r => r !== null).length;
+        if (completedCount === 5) {
+            viewSummaryBtn.classList.remove('hidden');
+        }
+    }
+
+    function generateSummary() {
+        if(STATE.results.includes(null)) {
+            alert("Please complete all 5 sentences before viewing the summary.");
+            return;
+        }
+
+        let sums = { overall:0, accent:0, grammar:0, vocab:0, fluency:0, comp:0 };
+        
+        STATE.results.forEach(r => {
+            sums.overall += r.scores.overall;
+            sums.accent += r.scores.accent;
+            sums.grammar += r.scores.grammar;
+            sums.vocab += r.scores.vocabulary;
+            sums.fluency += r.scores.fluency;
+            sums.comp += r.scores.comprehension;
+        });
+
+        const avgs = {
+            overall: (sums.overall / 5).toFixed(1),
+            accent: (sums.accent / 5).toFixed(1),
+            grammar: (sums.grammar / 5).toFixed(1),
+            vocab: (sums.vocab / 5).toFixed(1),
+            fluency: (sums.fluency / 5).toFixed(1),
+            comp: (sums.comp / 5).toFixed(1)
+        };
+
+        // Update Summary UI
+        document.getElementById('summary-total-score').innerText = avgs.overall;
+        
+        const statusText = document.getElementById('summary-status-text');
+        if (avgs.overall >= 6) {
+            statusText.innerText = "PASSED";
+            statusText.className = "text-2xl font-bold text-green-300";
+        } else {
+            statusText.innerText = "FAILED";
+            statusText.className = "text-2xl font-bold text-red-300";
+        }
+
+        // Animate Bars
+        const dims = [
+            { id: 'accent', val: avgs.accent },
+            { id: 'grammar', val: avgs.grammar },
+            { id: 'vocab', val: avgs.vocab },
+            { id: 'fluency', val: avgs.fluency },
+            { id: 'comp', val: avgs.comp }
+        ];
+
+        dims.forEach(dim => {
+            document.getElementById(`sum-${dim.id}`).innerText = `${dim.val}/10`;
+            // Set width after a slight delay to allow CSS transition to play out
+            setTimeout(() => {
+                document.getElementById(`bar-${dim.id}`).style.width = `${(dim.val / 10) * 100}%`;
+            }, 100);
+        });
+
+        // Switch sections
+        secPractice.classList.add('hidden');
+        secSummary.classList.remove('hidden');
+    }
+
+    // Event Listeners
+    function attachEventListeners() {
+        startPracticeBtn.addEventListener('click', () => {
+            // Save inputs
+            let allFilled = true;
+            for (let i = 0; i < 5; i++) {
+                const val = document.getElementById(`input-sentence-${i}`).value.trim();
+                if (!val) allFilled = false;
+                STATE.sentences[i] = val || defaultSentences[i]; // Fallback if empty
+            }
+
+            if (!allFilled) {
+                // Not using alert per rules, but visually indicating is good. We'll just fallback to defaults for empty ones.
+            }
+
+            renderPracticeCards();
+            secInputs.classList.add('hidden');
+            secPractice.classList.remove('hidden');
+        });
+
+        document.getElementById('edit-sentences-btn').addEventListener('click', () => {
+            secPractice.classList.add('hidden');
+            secInputs.classList.remove('hidden');
+            // Populate inputs with current state
+            for(let i=0; i<5; i++){
+                document.getElementById(`input-sentence-${i}`).value = STATE.sentences[i];
+            }
+        });
+
+        viewSummaryBtn.addEventListener('click', generateSummary);
+    }
+
+    // Run Initialization on Load
+    window.onload = init;
+
+</script>
+</body>
+</html>
